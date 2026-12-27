@@ -116,7 +116,7 @@ def check_file(file, mode):
         if os.access(file, os.W_OK):
             return True
         if not os.path.exists(file) and os.access(
-            os.path.dirname(file), os.W_OK
+            os.path.dirname(file) or os.curdir, os.W_OK
         ):
             return True
     return False
@@ -292,14 +292,14 @@ def useful_lines(stream, comment="#"):
 if __name__ == "__main__":
     args = get_args()
 
-    data = get_data(args.file)
-    if not data:
-        sys.exit(1, "Cannot find {}".format(args.file))
-
     if args.add:
         add(args)
-        results = get_data(args.file)
-    elif args.range:
+
+    results = get_data(args.file)
+    if results is None:
+        sys.exit(1)
+
+    if args.range and not args.add:
         begin = args.range[0]
         if len(args.range) > 1:
             end = args.range[1]
@@ -309,10 +309,11 @@ if __name__ == "__main__":
             print("The begin date is greater than the end date")
             sys.exit(1)
         results = [
-            result for result in data if result.in_date_range(begin, end)
+            result for result in results if result.in_date_range(begin, end)
         ]
-    else:
-        results = data
+
+    if not results:
+        sys.exit("No readings to report.")
 
     sys_list = list_of_attr(results, "systolic")
     dia_list = list_of_attr(results, "diastolic")
